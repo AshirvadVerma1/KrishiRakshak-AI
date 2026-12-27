@@ -1,0 +1,15 @@
+services:
+  app:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    ports: ["8000:8000"]
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://krishi:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/krishi
+    volumes: ["appdata:/srv/backend/data"]
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: krishi, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: krishi }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U krishi"], interval: 5s, retries: 10 }
+volumes: { pgdata: {}, appdata: {} }
